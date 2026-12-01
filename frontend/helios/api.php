@@ -1,8 +1,8 @@
 <?php
 
 $backends = [
-    'movie-service' => 'https://localhost:24081',
-    'oscar-service' => 'https://localhost:24181',
+    'movie-service' => 'https://localhost:25081',
+    'oscar-service' => 'https://localhost:25481',
 ];
 
 function fail(int $status, string $message): never

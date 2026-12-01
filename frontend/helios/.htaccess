@@ -1,6 +1,6 @@
 # перенаправление и база урла
 RewriteEngine On
-RewriteBase /~t409659/soa/
+RewriteBase /~s409659/soa/
 
 RewriteRule ^api/ api.php [L]
 

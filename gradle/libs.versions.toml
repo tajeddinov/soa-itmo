@@ -13,6 +13,8 @@ spring-framework = "7.0.9"
 slf4j = "2.0.18"
 spring-boot = "4.1.1"
 spring-dependency-management = "1.1.7"
+spring-cloud = "2025.1.5"
+kiwi-consul = "1.12.2"
 swagger-ui = "5.34.0"
 hibernate-validator = "9.0.1.Final"
 expressly = "6.0.0"
@@ -29,6 +31,9 @@ jersey-server = { module = "org.glassfish.jersey.core:jersey-server", version.re
 spring-web = { module = "org.springframework:spring-web", version.ref = "spring-framework" }
 spring-webmvc = { module = "org.springframework:spring-webmvc", version.ref = "spring-framework" }
 spring-test = { module = "org.springframework:spring-test", version.ref = "spring-framework" }
+spring-cloud-bom = { module = "org.springframework.cloud:spring-cloud-dependencies", version.ref = "spring-cloud" }
+spring-cloud-consul-discovery = { module = "org.springframework.cloud:spring-cloud-starter-consul-discovery" }
+kiwi-consul-client = { module = "org.kiwiproject:consul-client", version.ref = "kiwi-consul" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 jakarta-ws-rs-api = { module = "jakarta.ws.rs:jakarta.ws.rs-api", version.ref = "jakarta-ws-rs" }
 postgresql = { module = "org.postgresql:postgresql", version.ref = "postgresql" }

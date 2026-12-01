@@ -10,6 +10,9 @@ dependencies {
     implementation(project(":lib:query"))
     implementation(libs.flyway.core)
     implementation(libs.flyway.postgresql)
+    implementation(libs.kiwi.consul.client) {
+        exclude(group = "com.squareup.okhttp3", module = "okhttp")
+    }
 
     testCompileOnly(libs.jakartaee.api)
     testImplementation(platform(libs.junit.bom))

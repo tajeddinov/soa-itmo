@@ -18,7 +18,7 @@ function service(target) {
 }
 
 export default defineConfig(({mode}) => ({
-    base: mode === 'helios' ? '/~t409659/soa/' : (loadEnv(mode, import.meta.dirname).VITE_BASE ?? '/'),
+    base: mode === 'helios' ? '/~s409659/soa/' : (loadEnv(mode, import.meta.dirname).VITE_BASE ?? '/'),
     plugins: [react(), tailwindcss()],
     resolve: {
         alias: {

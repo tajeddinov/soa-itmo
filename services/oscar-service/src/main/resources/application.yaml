@@ -1,8 +1,18 @@
+server:
+  ssl:
+    enabled: true
+
 spring:
   application:
     name: oscar-service
-
-movie-service:
-  base-url: ${MOVIE_SERVICE_URL:https://localhost:8181}
-  connect-timeout: 5s
-  read-timeout: 30s
+  cloud:
+    service-registry:
+      auto-registration:
+        enabled: false
+    consul:
+      host: 127.0.0.1
+      port: 28500
+      discovery:
+        query-passing: true
+        catalog-services-watch:
+          enabled: false

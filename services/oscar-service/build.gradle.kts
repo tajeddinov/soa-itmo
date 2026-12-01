@@ -1,33 +1,29 @@
 plugins {
-    war
+    java
     alias(libs.plugins.spring.boot)
     alias(libs.plugins.spring.dependency.management)
 }
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
-    providedRuntime("org.springframework.boot:spring-boot-starter-tomcat-runtime")
-    providedRuntime("com.fasterxml.jackson.core:jackson-annotations")
+    implementation(platform(libs.spring.cloud.bom))
+    implementation(libs.spring.cloud.consul.discovery)
     implementation(project(":lib:contract"))
     implementation(project(":lib:query"))
 }
 
-tasks.bootWar {
+tasks.bootJar {
+    archiveFileName = "oscar-service.jar"
+}
+
+tasks.jar {
     enabled = false
 }
 
-tasks.war {
-    archiveClassifier = ""
-}
-
 tasks.register<Exec>("deploy-oscar-service") {
-    description = "Собирает WAR и обновляет oscar-service на helios"
+    description = "Собирает Spring Boot JAR и обновляет экземпляры Oscar на se-schmunk"
     group = "deployment"
-    val war = tasks.war.get().archiveFile.get().asFile
-    dependsOn(tasks.war)
-    commandLine(
-        "sh", "-c",
-        """scp "$1" se: && echo "cd ~ && payara --port 24148 deploy --force=true --name oscar-service $2 && rm -- $2" | ssh se bash -l""",
-        "sh", war.path, war.name,
-    )
+    val jar = tasks.bootJar.get().archiveFile.get().asFile
+    dependsOn(tasks.bootJar)
+    commandLine("sh", rootProject.file("deploy/deploy-oscar.sh"), jar)
 }

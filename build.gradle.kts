@@ -24,6 +24,10 @@ dependencies {
     earlib(project(":lib:query"))
     earlib(libs.flyway.core)
     earlib(libs.flyway.postgresql)
+    earlib(libs.kiwi.consul.client) {
+        // Retrofit also brings OkHttp 4, whose classes overlap with the SDK's okhttp-jvm.
+        exclude(group = "com.squareup.okhttp3", module = "okhttp")
+    }
 }
 
 tasks.ear {
@@ -37,20 +41,11 @@ tasks.ear {
 }
 
 tasks.register<Exec>("deploy-movie-service") {
-    description = "Собирает EAR и обновляет movie-service на helios"
+    description = "Собирает EAR и обновляет movie-service на Helios под s409659"
     group = "deployment"
     val ear = tasks.ear.get().archiveFile.get().asFile
     dependsOn(tasks.ear)
-    val checkIiop = """payara --port 24048 get 'configs.config.server-config.iiop-service.iiop-listener.*.address' |
-        |awk -F= '/[.]address=/ { count++; if ($2 != "127.0.0.1") invalid = 1 }
-        |END { if (count == 0 || invalid) { print "Bind all Movie IIOP listeners to 127.0.0.1 before deploying the EAR"; exit 1 } }'""".trimMargin()
-    commandLine(
-        "sh", "-c",
-        """printf '%s\n' "$1" | ssh se bash -l -o pipefail &&
-            |scp "$2" se: &&
-            |echo "cd ~ && payara --port 24048 deploy --force=true --name movie-service $3 && rm -- $3" | ssh se bash -l""".trimMargin(),
-        "sh", checkIiop, ear.path, ear.name,
-    )
+    commandLine("sh", file("deploy/deploy-payara.sh"), ear, "movie-service", "25048")
 }
 
 val swaggerSite = tasks.register<Sync>("swagger-site") {
@@ -98,31 +93,46 @@ tasks.register<Exec>("swagger") {
 }
 
 tasks.register<Exec>("deploy-openapi") {
-    description = "Публикует спецификации docs/*.yaml в Swagger UI на se.ifmo.ru/~t409659/swagger/"
+    description = "Публикует Swagger UI и спецификации на se.ifmo.ru/~s409659/swagger/"
     group = "deployment"
-    val specs = fileTree("docs") { include("*.yaml") }.files.map { it.path }.sorted()
-    commandLine(listOf("scp") + specs + "se:/home/teachers/t409659/public_html/swagger/")
+    dependsOn(swaggerSite)
+    commandLine(
+        "bash", "-o", "pipefail", "-c",
+        """COPYFILE_DISABLE=1 tar -C "$1" -cf - . |
+            |ssh -l s409659 se 'test "${'$'}HOME" = /home/studs/s409659 &&
+            |    mkdir -p "${'$'}HOME/public_html/swagger" && tar -C "${'$'}HOME/public_html/swagger" -xf -'""".trimMargin(),
+        "bash", layout.buildDirectory.dir("swagger").get().asFile,
+    )
 }
 
 tasks.register<Exec>("deploy-frontend") {
-    description = "Собирает фронтенд и публикует его на se.ifmo.ru/~t409659/soa/"
+    description = "Собирает фронтенд и публикует его на se.ifmo.ru/~s409659/soa/"
     group = "deployment"
     workingDir = file("frontend")
-    val publicDir = "/home/teachers/t409659/public_html/soa"
-    val domains = "~/payara7/glassfish/domains"
-    val remote = listOf(
-        "rm -rf $publicDir",
-        "mkdir $publicDir",
-        "tar -C $publicDir -xf -",
-        "cd $publicDir",
-        "keytool -exportcert -rfc -alias movie-service -keystore $domains/movie-service/config/keystore.p12 -storepass changeit -file movie-service.crt",
-        "keytool -exportcert -rfc -alias oscar-service -keystore $domains/oscar-service/config/keystore.p12 -storepass changeit -file oscar-service.crt",
-        "chmod -R a+rX .",
-    ).joinToString(" && ")
+    environment("VITE_METHOD_OVERRIDE", "true")
+    val publish = """
+        sh -c '
+            set -eu
+            test "${'$'}HOME" = /home/studs/s409659
+            stage=${'$'}(mktemp -d "${'$'}HOME/soa-frontend.XXXXXXXX")
+            trap "rm -rf \"${'$'}stage\"" EXIT
+            tar -C "${'$'}stage" -xf -
+            JAVA_TOOL_OPTIONS="-Xmx64m -XX:ActiveProcessorCount=1 -XX:+UseSerialGC -XX:CompressedClassSpaceSize=64m" \
+                /usr/local/openjdk21/bin/keytool -exportcert -rfc -alias movie-service -storepass changeit \
+                -keystore "${'$'}HOME/payara7/glassfish/domains/movie-service/config/keystore.p12" \
+                -file "${'$'}stage/movie-service.crt"
+            chmod -R a+rX "${'$'}stage"
+            mkdir -p "${'$'}HOME/public_html/soa"
+            cp -R "${'$'}stage/assets" "${'$'}HOME/public_html/soa/"
+            cp -R "${'$'}stage/." "${'$'}HOME/public_html/soa/"
+        '
+    """.trimIndent()
     commandLine(
-        "sh", "-c",
-        """npm run build -- --mode helios && cp -R helios/. dist/ && COPYFILE_DISABLE=1 tar -C dist -cf - . | ssh se "bash -lc '$1'"""",
-        "sh", remote,
+        "bash", "-o", "pipefail", "-c",
+        """npm run build -- --mode helios && cp -R helios/. dist/ &&
+            |ssh se-schmunk 'test "${'$'}HOME" = /home/studs/s409909 && cat "${'$'}HOME/tls/oscar-service.crt"' > dist/oscar-service.crt &&
+            |COPYFILE_DISABLE=1 tar -C dist -cf - . | ssh se-s "$1" """.trimMargin(),
+        "bash", publish,
     )
 }
 

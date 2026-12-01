@@ -7,11 +7,7 @@ import com.itmo.soa.contract.request.movie.UpdateMovieRequest;
 import com.itmo.soa.contract.response.movie.MoviePageResponse;
 import com.itmo.soa.contract.response.movie.MovieResponse;
 import com.itmo.soa.contract.service.movie.MovieServiceRemote;
-import com.itmo.soa.movie.domain.movie.model.Color;
-import com.itmo.soa.movie.domain.movie.model.Country;
-import com.itmo.soa.movie.domain.movie.model.MovieGenre;
-import com.itmo.soa.movie.domain.movie.model.MovieRuleViolationException;
-import com.itmo.soa.movie.domain.movie.model.MpaaRating;
+import com.itmo.soa.movie.domain.movie.model.*;
 import com.itmo.soa.movie.domain.movie.service.actions.CreateMovieAction;
 import com.itmo.soa.movie.domain.movie.service.actions.DeleteMovieAction;
 import com.itmo.soa.movie.domain.movie.service.actions.DeleteMoviesByGenreAction;
@@ -55,7 +51,8 @@ public class MovieService implements MovieServiceRemote {
         try {
             return MovieResponseMapper.toResponse(createMovie.execute(request));
         } catch (MovieRuleViolationException e) {
-            throw invalidBody(e);
+            throw new InvalidDataException("Некорректное тело запроса",
+                    List.of(FieldError.body(e.field(), e.rejectedValue(), e.getMessage())));
         }
     }
 
@@ -69,7 +66,8 @@ public class MovieService implements MovieServiceRemote {
         try {
             return MovieResponseMapper.toResponse(patchMovie.execute(id, request));
         } catch (MovieRuleViolationException e) {
-            throw invalidBody(e);
+            throw new InvalidDataException("Некорректное тело запроса",
+                    List.of(FieldError.body(e.field(), e.rejectedValue(), e.getMessage())));
         }
     }
 
@@ -101,10 +99,5 @@ public class MovieService implements MovieServiceRemote {
     @Override
     public List<String> searchColors(String search) {
         return searchDictionary.execute(Color.class, search).stream().map(Enum::name).toList();
-    }
-
-    private static InvalidDataException invalidBody(MovieRuleViolationException e) {
-        return new InvalidDataException("Некорректное тело запроса",
-                List.of(FieldError.body(e.field(), e.rejectedValue(), e.getMessage())));
     }
 }

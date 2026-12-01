@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE payara-ejb-jar PUBLIC "-//Payara.fish//DTD Payara Application Server 7 EJB 4.0 Revision 2//EN"
+        "https://raw.githubusercontent.com/payara/Payara/refs/heads/main/appserver/deployment/dtds/src/main/resources/glassfish/lib/dtds/payara7-ejb-jar_4_0-2.dtd">
+<payara-ejb-jar>
+    <enterprise-beans>
+        <ejb>
+            <ejb-name>MovieService</ejb-name>
+            <bean-pool>
+                <steady-pool-size>2</steady-pool-size>
+                <resize-quantity>2</resize-quantity>
+                <max-pool-size>8</max-pool-size>
+                <pool-idle-timeout-in-seconds>15</pool-idle-timeout-in-seconds>
+            </bean-pool>
+        </ejb>
+    </enterprise-beans>
+</payara-ejb-jar>

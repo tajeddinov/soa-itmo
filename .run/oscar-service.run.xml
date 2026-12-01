@@ -1,74 +1,17 @@
 <component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="oscar-service" type="PayaraServerConfiguration" factoryName="Local" APPLICATION_SERVER_NAME="Payara 7.2026.10" ALTERNATIVE_JRE_ENABLED="true" ALTERNATIVE_JRE_PATH="temurin-21">
-    <option name="OPEN_IN_BROWSER" value="false" />
-    <option name="UPDATING_POLICY" value="restart-server" />
-    <deployment>
-      <artifact name="Gradle : com.itmo.soa : oscar-service-0.0.1-SNAPSHOT.war">
-        <settings />
-      </artifact>
-    </deployment>
-    <server-settings>
-      <option name="DOMAIN_NAME" value="oscar-service" />
-      <option name="PRESERVE" value="false" />
-      <option name="COMPATIBILITY" value="false" />
-      <option name="VIRTUAL_SERVER" />
-      <option name="USERNAME" value="admin" />
-      <option name="CREDENTIAL_ALIAS" />
-    </server-settings>
-    <predefined_log_file enabled="true" id="GlassFish" />
-    <RunnerSettings RunnerId="Debug">
-      <option name="DEBUG_PORT" value="10009" />
-    </RunnerSettings>
-    <ConfigurationWrapper VM_VAR="JAVA_OPTS" RunnerId="Cover">
-      <option name="USE_ENV_VARIABLES" value="true" />
-      <STARTUP>
-        <option name="USE_DEFAULT" value="true" />
-        <option name="SCRIPT" value="" />
-        <option name="VM_PARAMETERS" value="" />
-        <option name="PROGRAM_PARAMETERS" value="" />
-      </STARTUP>
-      <SHUTDOWN>
-        <option name="USE_DEFAULT" value="true" />
-        <option name="SCRIPT" value="" />
-        <option name="VM_PARAMETERS" value="" />
-        <option name="PROGRAM_PARAMETERS" value="" />
-      </SHUTDOWN>
-    </ConfigurationWrapper>
-    <ConfigurationWrapper VM_VAR="JAVA_OPTS" RunnerId="Debug">
-      <option name="USE_ENV_VARIABLES" value="true" />
-      <STARTUP>
-        <option name="USE_DEFAULT" value="true" />
-        <option name="SCRIPT" value="" />
-        <option name="VM_PARAMETERS" value="" />
-        <option name="PROGRAM_PARAMETERS" value="" />
-      </STARTUP>
-      <SHUTDOWN>
-        <option name="USE_DEFAULT" value="true" />
-        <option name="SCRIPT" value="" />
-        <option name="VM_PARAMETERS" value="" />
-        <option name="PROGRAM_PARAMETERS" value="" />
-      </SHUTDOWN>
-    </ConfigurationWrapper>
-    <ConfigurationWrapper VM_VAR="JAVA_OPTS" RunnerId="Run">
-      <option name="USE_ENV_VARIABLES" value="true" />
-      <STARTUP>
-        <option name="USE_DEFAULT" value="true" />
-        <option name="SCRIPT" value="" />
-        <option name="VM_PARAMETERS" value="" />
-        <option name="PROGRAM_PARAMETERS" value="" />
-      </STARTUP>
-      <SHUTDOWN>
-        <option name="USE_DEFAULT" value="true" />
-        <option name="SCRIPT" value="" />
-        <option name="VM_PARAMETERS" value="" />
-        <option name="PROGRAM_PARAMETERS" value="" />
-      </SHUTDOWN>
-    </ConfigurationWrapper>
+  <configuration default="false" name="oscar-service" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <module name="soa-itmo.services.oscar-service.main" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.itmo.soa.oscar.OscarServiceApplication" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <option name="VM_PARAMETERS" value="-Djavax.net.ssl.trustStore=&quot;$PROJECT_DIR$/payara7/glassfish/domains/oscar-service/config/cacerts.p12&quot; -Djavax.net.ssl.trustStorePassword=changeit" />
+    <envs>
+      <env name="SERVER_PORT" value="10081" />
+      <env name="SERVER_SSL_KEY_STORE" value="file:payara7/glassfish/domains/oscar-service/config/keystore.p12" />
+      <env name="SERVER_SSL_KEY_STORE_PASSWORD" value="changeit" />
+      <env name="SERVER_SSL_KEY_STORE_TYPE" value="PKCS12" />
+    </envs>
     <method v="2">
       <option name="Make" enabled="true" />
-      <option name="BuildArtifacts" enabled="true">
-        <artifact name="Gradle : com.itmo.soa : oscar-service-0.0.1-SNAPSHOT.war" />
-      </option>
     </method>
   </configuration>
 </component>
