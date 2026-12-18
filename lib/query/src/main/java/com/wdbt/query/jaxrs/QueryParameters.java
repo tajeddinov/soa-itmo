@@ -17,6 +17,16 @@ public class QueryParameters {
     @QueryParam("size")
     private String size;
 
+    public QueryParameters() {
+    }
+
+    public QueryParameters(List<String> filters, List<String> sorts, String page, String size) {
+        this.filters = filters;
+        this.sorts = sorts;
+        this.page = page;
+        this.size = size;
+    }
+
     public List<String> filters() {
         return filters;
     }

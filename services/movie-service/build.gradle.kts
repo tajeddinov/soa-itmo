@@ -5,7 +5,8 @@ plugins {
 dependencies {
     compileOnly(libs.jakartaee.api)
     compileOnly(libs.jakarta.data.api)
-    compileOnly(libs.jersey.server)
+    compileOnly(libs.jaxws.api)
+    testImplementation(libs.jaxws.runtime)
     compileOnly(libs.lombok)
     annotationProcessor(libs.lombok)
     implementation(project(":lib:contract"))

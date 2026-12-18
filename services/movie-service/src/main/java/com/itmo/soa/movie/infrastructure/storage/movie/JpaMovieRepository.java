@@ -9,9 +9,6 @@ import java.util.Optional;
 @Repository(dataStore = "movies")
 public interface JpaMovieRepository extends DataRepository<MovieEntity, Integer> {
 
-    @Insert
-    MovieEntity insert(MovieEntity entity);
-
     @Find
     Optional<MovieEntity> findById(@By(By.ID) Integer id);
 

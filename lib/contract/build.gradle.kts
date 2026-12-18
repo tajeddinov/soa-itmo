@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    compileOnlyApi(libs.jaxb.api)
     compileOnly(libs.lombok)
     annotationProcessor(libs.lombok)
     compileOnly(libs.jakarta.validation.api)

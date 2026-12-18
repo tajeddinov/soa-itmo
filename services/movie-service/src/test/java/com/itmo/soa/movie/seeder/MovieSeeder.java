@@ -4,21 +4,24 @@ import com.itmo.soa.movie.domain.movie.model.Color;
 import com.itmo.soa.movie.domain.movie.model.Country;
 import com.itmo.soa.movie.domain.movie.model.MovieGenre;
 import com.itmo.soa.movie.domain.movie.model.MpaaRating;
+import com.itmo.soa.contract.request.movie.CoordinatesDto;
+import com.itmo.soa.contract.request.movie.CreateMovieRequest;
+import com.itmo.soa.contract.request.movie.PersonDto;
+import com.itmo.soa.contract.response.movie.MovieResponse;
+import jakarta.jws.WebParam;
+import jakarta.jws.WebResult;
+import jakarta.jws.WebService;
+import jakarta.xml.ws.Service;
+import jakarta.xml.ws.WebServiceException;
+import javax.xml.namespace.QName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509TrustManager;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.security.cert.X509Certificate;
 import java.sql.Connection;
 import java.sql.Date;
 import java.sql.DriverManager;
@@ -28,24 +31,32 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @Tag("seeder")
-class MovieSeeder {
+public class MovieSeeder {
 
     private static final int MOVIES_COUNT = 250;
 
-    private static final String MOVIE_SERVICE_URL = "https://localhost:8181";
+    private static final String MOVIE_SERVICE_URL = "https://localhost:8181/MovieService";
     private static final String MOVIES_CSV = "/movies.csv";
 
     private static final String DB_URL = "jdbc:postgresql://localhost:5432/movies";
     private static final String DB_USER = "movies";
     private static final String DB_PASSWORD = "movies";
 
-    private static final Pattern CREATED_ID = Pattern.compile("\"id\":(\\d+)");
+    private static final String NAMESPACE = "urn:itmo:soa:movie:v1";
+
+    @WebService(name = "MoviePortType", targetNamespace = NAMESPACE)
+    public interface MoviePort {
+        @WebResult(name = "movie")
+        MovieResponse createMovie(@WebParam(name = "movie") CreateMovieRequest movie);
+    }
+
+    public static MoviePort client(String address) throws Exception {
+        Service service = Service.create(URI.create(address + "?wsdl").toURL(), new QName(NAMESPACE, "MovieService"));
+        return service.getPort(new QName(NAMESPACE, "MoviePort"), MoviePort.class);
+    }
 
     private static final int MIN_COORDINATE = -1000;
     private static final int MAX_COORDINATE = 1000;
@@ -59,29 +70,22 @@ class MovieSeeder {
     void seedMovies() throws Exception {
         List<CsvMovie> csv = readCsv();
         Collections.shuffle(csv, random);
-        HttpClient client = HttpClient.newBuilder().sslContext(trustAll()).build();
+        MoviePort client = client(MOVIE_SERVICE_URL);
 
         List<String> failures = new ArrayList<>();
         try (Connection db = DriverManager.getConnection(DB_URL, DB_USER, DB_PASSWORD);
              PreparedStatement setReleaseDate = db.prepareStatement("UPDATE movies SET creation_date = ? WHERE id = ?")) {
             for (int i = 0; i < MOVIES_COUNT; i++) {
                 CsvMovie movie = csv.get(i % csv.size());
-                HttpRequest request = HttpRequest.newBuilder(URI.create(MOVIE_SERVICE_URL + "/movies"))
-                        .header("Content-Type", "application/json")
-                        .POST(HttpRequest.BodyPublishers.ofString(toJson(movie), StandardCharsets.UTF_8))
-                        .build();
-                HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-                if (response.statusCode() != 201) {
-                    failures.add(movie.title() + " → " + response.statusCode() + " " + response.body());
-                    continue;
-                }
-                Matcher id = CREATED_ID.matcher(response.body());
-                if (!id.find()) {
-                    failures.add(movie.title() + " → в ответе нет id: " + response.body());
+                MovieResponse created;
+                try {
+                    created = client.createMovie(toRequest(movie));
+                } catch (WebServiceException e) {
+                    failures.add(movie.title() + " → " + e.getMessage());
                     continue;
                 }
                 setReleaseDate.setDate(1, Date.valueOf(movie.releaseDate()));
-                setReleaseDate.setInt(2, Integer.parseInt(id.group(1)));
+                setReleaseDate.setInt(2, created.getId());
                 setReleaseDate.executeUpdate();
             }
         }
@@ -89,23 +93,14 @@ class MovieSeeder {
         assertEquals(List.of(), failures, "Не все фильмы созданы");
     }
 
-    private String toJson(CsvMovie movie) {
+    private CreateMovieRequest toRequest(CsvMovie movie) {
         String passportID = random.nextDouble() < NO_PASSPORT_SHARE ? null : passportID();
-        Color hairColor = random.nextDouble() < NO_HAIR_COLOR_SHARE ? null : any(Color.values());
-        return """
-                {"name":%s,"coordinates":{"x":%d,"y":%d},"oscarsCount":%d,"genre":%s,"mpaaRating":%s,\
-                "screenwriter":{"name":%s,"passportID":%s,"hairColor":%s,"nationality":%s}}"""
-                .formatted(
-                        string(movie.title()),
-                        random.nextInt(MIN_COORDINATE, MAX_COORDINATE + 1),
-                        random.nextLong(MIN_COORDINATE, MAX_COORDINATE + 1),
-                        random.nextInt(1, MAX_OSCARS + 1),
-                        string(movie.genre().name()),
-                        string(any(MpaaRating.values()).name()),
-                        string(movie.screenwriter()),
-                        string(passportID),
-                        string(hairColor == null ? null : hairColor.name()),
-                        string(any(Country.values()).name()));
+        String hairColor = random.nextDouble() < NO_HAIR_COLOR_SHARE ? null : any(Color.values()).name();
+        PersonDto writer = new PersonDto(movie.screenwriter(), passportID, hairColor, any(Country.values()).name());
+        CoordinatesDto coordinates = new CoordinatesDto(random.nextInt(MIN_COORDINATE, MAX_COORDINATE + 1),
+                random.nextLong(MIN_COORDINATE, MAX_COORDINATE + 1));
+        return new CreateMovieRequest(movie.title(), coordinates, random.nextInt(1, MAX_OSCARS + 1),
+                movie.genre().name(), any(MpaaRating.values()).name(), writer);
     }
 
     private String passportID() {
@@ -120,13 +115,6 @@ class MovieSeeder {
 
     private <T> T any(T[] values) {
         return values[random.nextInt(values.length)];
-    }
-
-    private static String string(String value) {
-        if (value == null) {
-            return "null";
-        }
-        return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 
     private static List<CsvMovie> readCsv() throws Exception {
@@ -158,26 +146,6 @@ class MovieSeeder {
         }
         fields.add(field.toString());
         return fields;
-    }
-
-    private static SSLContext trustAll() throws Exception {
-        TrustManager trustAll = new X509TrustManager() {
-            @Override
-            public void checkClientTrusted(X509Certificate[] chain, String authType) {
-            }
-
-            @Override
-            public void checkServerTrusted(X509Certificate[] chain, String authType) {
-            }
-
-            @Override
-            public X509Certificate[] getAcceptedIssuers() {
-                return new X509Certificate[0];
-            }
-        };
-        SSLContext context = SSLContext.getInstance("TLS");
-        context.init(null, new TrustManager[]{trustAll}, null);
-        return context;
     }
 
     private record CsvMovie(String title, int year, MovieGenre genre, String screenwriter, LocalDate releaseDate) {

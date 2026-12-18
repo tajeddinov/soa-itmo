@@ -1,4 +1,4 @@
-package com.itmo.soa.movie.api.http.movie.mapper;
+package com.itmo.soa.movie.api.soap.movie.mapper;
 
 import com.itmo.soa.contract.request.movie.CoordinatesDto;
 import com.itmo.soa.contract.request.movie.PersonDto;

@@ -7,11 +7,16 @@ import com.itmo.soa.movie.infrastructure.storage.movie.entity.MovieEntity;
 import com.itmo.soa.movie.infrastructure.storage.movie.mapper.MovieEntityMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 import java.util.Optional;
 
 @ApplicationScoped
 public class MovieRepositoryAdapter implements MovieRepository {
+
+    @PersistenceContext(unitName = "movies")
+    EntityManager em;
 
     @Inject
     JpaMovieRepository movieRepository;
@@ -24,7 +29,9 @@ public class MovieRepositoryAdapter implements MovieRepository {
     @Override
     public Movie insert(Movie movie) {
         MovieEntity entity = MovieEntityMapper.toNewEntity(movie);
-        return MovieEntityMapper.toModel(movieRepository.insert(entity));
+        em.persist(entity);
+        em.flush();
+        return MovieEntityMapper.toModel(entity);
     }
 
     @Override

@@ -19,6 +19,9 @@ hibernate-validator = "9.0.1.Final"
 expressly = "6.0.0"
 
 [libraries]
+jaxws-api = "jakarta.xml.ws:jakarta.xml.ws-api:4.0.2"
+jaxws-runtime = "com.sun.xml.ws:jaxws-rt:4.0.3"
+jaxb-api = "jakarta.xml.bind:jakarta.xml.bind-api:4.0.2"
 jakartaee-api = { module = "jakarta.platform:jakarta.jakartaee-api", version.ref = "jakartaee" }
 jakarta-persistence-api = { module = "jakarta.persistence:jakarta.persistence-api", version.ref = "jakarta-persistence" }
 lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
