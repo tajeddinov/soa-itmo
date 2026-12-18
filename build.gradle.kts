@@ -67,6 +67,17 @@ tasks.register<Exec>("deploy-openapi") {
     commandLine(listOf("scp") + specs + "se:/home/teachers/t409659/public_html/swagger/")
 }
 
+tasks.register<Exec>("deploy-mule") {
+    description = "Собирает movie-mule и развёртывает его в ~/mule/apps на se-schmunk"
+    group = "deployment"
+    workingDir = file("integrations/movie-mule")
+    val java = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(17) }
+    doFirst {
+        environment("JAVA_HOME", java.get().metadata.installationPath.asFile.absolutePath)
+    }
+    commandLine("sh", file("scripts/deploy-mule.sh"))
+}
+
 tasks.register<Exec>("deploy-frontend") {
     description = "Собирает фронтенд и публикует его на se.ifmo.ru/~t409659/soa/"
     group = "deployment"
