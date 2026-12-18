@@ -1,0 +1,252 @@
+<?xml version='1.0' encoding='UTF-8'?><!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is Eclipse Metro/4.0.4.payara-p1 (FISH-10142-Metro-4.0.4-fa01c0b; 2025-07-11T17:44:37+0100) XMLWS-Impl/4.0.3 XMLWS-API/4.0.2 XMLB-Impl/4.0.5 XMLB-API/4.0.2 git-revision#fa01c0b. --><xs:schema xmlns:tns="urn:itmo:soa:movie:v1" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="urn:itmo:soa:movie:v1">
+
+<xs:element name="MovieFault" nillable="true" type="tns:detail"/>
+
+<xs:element name="createMovie" type="tns:createMovie"/>
+
+<xs:element name="createMovieResponse" type="tns:createMovieResponse"/>
+
+<xs:element name="deleteMovie" type="tns:deleteMovie"/>
+
+<xs:element name="deleteMovieResponse" type="tns:deleteMovieResponse"/>
+
+<xs:element name="deleteMoviesByGenre" type="tns:deleteMoviesByGenre"/>
+
+<xs:element name="deleteMoviesByGenreResponse" type="tns:deleteMoviesByGenreResponse"/>
+
+<xs:element name="getColors" type="tns:getColors"/>
+
+<xs:element name="getColorsResponse" type="tns:getColorsResponse"/>
+
+<xs:element name="getCountries" type="tns:getCountries"/>
+
+<xs:element name="getCountriesResponse" type="tns:getCountriesResponse"/>
+
+<xs:element name="getGenres" type="tns:getGenres"/>
+
+<xs:element name="getGenresResponse" type="tns:getGenresResponse"/>
+
+<xs:element name="getMovieById" type="tns:getMovieById"/>
+
+<xs:element name="getMovieByIdResponse" type="tns:getMovieByIdResponse"/>
+
+<xs:element name="getMovies" type="tns:getMovies"/>
+
+<xs:element name="getMoviesResponse" type="tns:getMoviesResponse"/>
+
+<xs:element name="getMpaaRatings" type="tns:getMpaaRatings"/>
+
+<xs:element name="getMpaaRatingsResponse" type="tns:getMpaaRatingsResponse"/>
+
+<xs:element name="updateMovie" type="tns:updateMovie"/>
+
+<xs:element name="updateMovieResponse" type="tns:updateMovieResponse"/>
+
+<xs:complexType name="getGenres">
+<xs:sequence>
+<xs:element name="search" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="getGenresResponse">
+<xs:sequence>
+<xs:element name="item" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="getMpaaRatings">
+<xs:sequence>
+<xs:element name="search" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="getMpaaRatingsResponse">
+<xs:sequence>
+<xs:element name="item" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="getMovies">
+<xs:sequence>
+<xs:element name="filter" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+<xs:element name="sort" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+<xs:element name="page" type="xs:string" minOccurs="0"/>
+<xs:element name="size" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="getMoviesResponse">
+<xs:sequence>
+<xs:element name="movies" type="tns:moviePageResponse" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="moviePageResponse">
+<xs:sequence>
+<xs:element name="items" type="tns:movieResponse" nillable="true" minOccurs="0" maxOccurs="unbounded"/>
+<xs:element name="page" type="xs:int"/>
+<xs:element name="size" type="xs:int"/>
+<xs:element name="totalElements" type="xs:long"/>
+<xs:element name="totalPages" type="xs:int"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="movieResponse">
+<xs:sequence>
+<xs:element name="id" type="xs:int" minOccurs="0"/>
+<xs:element name="name" type="xs:string" minOccurs="0"/>
+<xs:element name="coordinates" type="tns:coordinatesDto" minOccurs="0"/>
+<xs:element name="creationDate" type="xs:string" minOccurs="0"/>
+<xs:element name="oscarsCount" type="xs:int" minOccurs="0"/>
+<xs:element name="genre" type="xs:string" minOccurs="0"/>
+<xs:element name="mpaaRating" type="xs:string" minOccurs="0"/>
+<xs:element name="screenwriter" type="tns:personDto" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="coordinatesDto">
+<xs:sequence>
+<xs:element name="x" type="xs:int" minOccurs="0"/>
+<xs:element name="y" type="xs:long" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="personDto">
+<xs:sequence>
+<xs:element name="hairColor" type="xs:string" minOccurs="0"/>
+<xs:element name="name" type="xs:string" minOccurs="0"/>
+<xs:element name="nationality" type="xs:string" minOccurs="0"/>
+<xs:element name="passportID" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="detail">
+<xs:sequence>
+<xs:element name="errors" type="tns:fieldError" nillable="true" minOccurs="0" maxOccurs="unbounded"/>
+<xs:element name="type" type="tns:errorType" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="fieldError">
+<xs:sequence>
+<xs:element name="field" type="xs:string" minOccurs="0"/>
+<xs:element name="location" type="xs:string" minOccurs="0"/>
+<xs:element name="message" type="xs:string" minOccurs="0"/>
+<xs:element name="rejectedValue" type="xs:anyType" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="getCountries">
+<xs:sequence>
+<xs:element name="search" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="getCountriesResponse">
+<xs:sequence>
+<xs:element name="item" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="getColors">
+<xs:sequence>
+<xs:element name="search" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="getColorsResponse">
+<xs:sequence>
+<xs:element name="item" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="deleteMoviesByGenre">
+<xs:sequence>
+<xs:element name="genre" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="deleteMoviesByGenreResponse">
+<xs:sequence>
+<xs:element name="deletedCount" type="xs:int"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="getMovieById">
+<xs:sequence>
+<xs:element name="id" type="xs:int"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="getMovieByIdResponse">
+<xs:sequence>
+<xs:element name="movie" type="tns:movieResponse" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="createMovie">
+<xs:sequence>
+<xs:element name="movie" type="tns:createMovieRequest" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="createMovieRequest">
+<xs:sequence>
+<xs:element name="coordinates" type="tns:coordinatesDto" minOccurs="0"/>
+<xs:element name="genre" type="xs:string" minOccurs="0"/>
+<xs:element name="mpaaRating" type="xs:string" minOccurs="0"/>
+<xs:element name="name" type="xs:string" minOccurs="0"/>
+<xs:element name="oscarsCount" type="xs:int" minOccurs="0"/>
+<xs:element name="screenwriter" type="tns:personDto" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="createMovieResponse">
+<xs:sequence>
+<xs:element name="movie" type="tns:movieResponse" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="deleteMovie">
+<xs:sequence>
+<xs:element name="id" type="xs:int"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="deleteMovieResponse">
+<xs:sequence/>
+</xs:complexType>
+
+<xs:complexType name="updateMovie">
+<xs:sequence>
+<xs:element name="id" type="xs:int"/>
+<xs:element name="patch" type="tns:moviePatch" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="moviePatch">
+<xs:sequence>
+<xs:element name="coordinates" type="tns:coordinatesDto" minOccurs="0"/>
+<xs:element name="genre" type="xs:string" nillable="true" minOccurs="0"/>
+<xs:element name="mpaaRating" type="xs:string" minOccurs="0"/>
+<xs:element name="name" type="xs:string" minOccurs="0"/>
+<xs:element name="oscarsCount" type="xs:int" minOccurs="0"/>
+<xs:element name="screenwriter" type="tns:personDto" nillable="true" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="updateMovieResponse">
+<xs:sequence>
+<xs:element name="movie" type="tns:movieResponse" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:simpleType name="errorType">
+<xs:restriction base="xs:string">
+<xs:enumeration value="INVALID_DATA"/>
+<xs:enumeration value="NOT_FOUND"/>
+<xs:enumeration value="INVALID_OPERATION"/>
+<xs:enumeration value="DOWNSTREAM_SERVICE_UNAVAILABLE"/>
+</xs:restriction>
+</xs:simpleType>
+</xs:schema>

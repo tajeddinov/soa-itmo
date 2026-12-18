@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:tls="http://www.mulesoft.org/schema/mule/tls" xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/tls http://www.mulesoft.org/schema/mule/tls/current/mule-tls.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="9182d7d0-e359-48a2-b5b1-9718ef6a3763" >
+		<http:listener-connection protocol="HTTPS" host="127.0.0.1" port="24281" >
+			<tls:context >
+				<tls:key-store path="${mule.home}/conf/oscar-listener.jks" keyPassword="${MOVIE_MULE_PASSWORD}" password="${MOVIE_MULE_PASSWORD}" />
+			</tls:context>
+		</http:listener-connection>
+	</http:listener-config>
+	<flow name="getMovies" doc:id="54813d02-97c8-4ed0-8708-e3b598ccd3dd" >
+		<http:listener doc:name="Listener" doc:id="4f36b253-1d5e-4d00-a43b-f73702d3e315" config-ref="HTTP_Listener_config" path="/movies" allowedMethods="GET">
+			<http:response statusCode="#[payload.status]" >
+				<http:body ><![CDATA[#[payload.body]]]></http:body>
+				<http:headers ><![CDATA[#[{"Content-Type": "application/json; charset=UTF-8"}]]]></http:headers>
+			</http:response>
+		</http:listener>
+		<set-payload value="#[output application/xml --- Movie::request(attributes, payload)]" doc:name="REST to SOAP" doc:id="9842522e-5238-40d7-8a31-9ca27ea6c1c6" />
+		<http:request method="POST" doc:name="Movie SOAP" doc:id="d909e0cc-6060-4a46-94e1-ec590086d9b3" url="https://localhost:24381/MovieService">
+			<http:headers ><![CDATA[#[{"Content-Type": "text/xml;charset=UTF-8", "SOAPAction": '""'}]]]></http:headers>
+			<http:response-validator >
+				<http:success-status-code-validator values="200,500" />
+			</http:response-validator>
+		</http:request>
+		<set-payload value="#[output application/java --- Movie::response(payload)]" doc:name="SOAP to JSON" doc:id="7f5a879e-7e7e-4588-885f-e3de316fd902" />
+		<error-handler />
+	</flow>
+	<flow name="getGenres" doc:id="a20a6c98-cb12-41b0-a8e5-35231f1e0d2d" >
+		<http:listener doc:name="Listener" doc:id="149318ad-27d5-47e8-b449-c613dce26c1e" config-ref="HTTP_Listener_config" path="/movies/genres" allowedMethods="GET" >
+			<http:response statusCode="#[payload.status]" >
+				<http:body ><![CDATA[#[payload.body]]]></http:body>
+				<http:headers ><![CDATA[#[{"Content-Type": "application/json; charset=UTF-8"}]]]></http:headers>
+			</http:response>
+		</http:listener>
+		<set-payload value="#[output application/xml --- Movie::request(attributes, payload)]" doc:name="REST to SOAP" doc:id="0d0e364b-f0db-46ca-9f6d-a06ff4dfb07f" />
+		<http:request method="POST" doc:name="Movie SOAP" doc:id="729682ea-42c7-4fdd-8475-4abd33c6b95a" url="https://localhost:24381/MovieService" >
+			<http:headers ><![CDATA[#[{"Content-Type": "text/xml;charset=UTF-8", "SOAPAction": '""'}]]]></http:headers>
+			<http:response-validator >
+				<http:success-status-code-validator values="200,500" />
+			</http:response-validator>
+		</http:request>
+		<set-payload value="#[output application/java --- Movie::response(payload)]" doc:name="SOAP to JSON" doc:id="02053ad4-5747-4eda-9d92-e8bc1ad16d98" />
+	</flow>
+	<flow name="updateMovie" doc:id="2a0058b1-33bc-47fd-b76a-44d2009992c9" >
+		<http:listener doc:name="Listener" doc:id="d75ee0aa-db15-4eee-b41a-13663963a6d2" config-ref="HTTP_Listener_config" path="/movies/{id}" allowedMethods="PATCH" >
+			<http:response statusCode="#[payload.status]" >
+				<http:body ><![CDATA[#[payload.body]]]></http:body>
+				<http:headers ><![CDATA[#[{"Content-Type": "application/json; charset=UTF-8"}]]]></http:headers>
+			</http:response>
+		</http:listener>
+		<set-payload value="#[output application/xml --- Movie::request(attributes, payload)]" doc:name="REST to SOAP" doc:id="8ce14ff3-e689-4bb5-93bd-190af629e0e4" />
+		<http:request method="POST" doc:name="Movie SOAP" doc:id="2d3ac9bf-c554-408d-aecc-5d8e71358691" url="https://localhost:24381/MovieService" >
+			<http:headers ><![CDATA[#[{"Content-Type": "text/xml;charset=UTF-8", "SOAPAction": '""'}]]]></http:headers>
+			<http:response-validator >
+				<http:success-status-code-validator values="200,500" />
+			</http:response-validator>
+		</http:request>
+		<set-payload value="#[output application/java --- Movie::response(payload)]" doc:name="SOAP to JSON" doc:id="314c14f8-5c0a-474d-a3d0-60e78da978c4" />
+	</flow>
+</mule>
