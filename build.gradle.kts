@@ -85,12 +85,11 @@ tasks.register<Exec>("deploy-frontend") {
     val publicDir = "/home/teachers/t409659/public_html/soa"
     val domains = "~/payara7/glassfish/domains"
     val remote = listOf(
-        "rm -rf $publicDir",
-        "mkdir $publicDir",
+        "mkdir -p $publicDir",
         "tar -C $publicDir -xf -",
         "cd $publicDir",
-        "keytool -exportcert -rfc -alias movie-service -keystore $domains/movie-service/config/keystore.p12 -storepass changeit -file movie-service.crt",
-        "keytool -exportcert -rfc -alias oscar-service -keystore $domains/oscar-service/config/keystore.p12 -storepass changeit -file oscar-service.crt",
+        "cp $domains/movie-soap/config/movie-soap.crt movie-service.crt",
+        "cp movie-service.crt oscar-service.crt",
         "chmod -R a+rX .",
     ).joinToString(" && ")
     commandLine(
