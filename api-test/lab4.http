@@ -1,0 +1,830 @@
+# ЛР4, вариант 78. Запускать по порядку через Run All Requests.
+# На Mac оставьте открытым туннель:
+# ssh -N -L 24381:127.0.0.1:24381 -L 24281:127.0.0.1:24281 se
+# Для самоподписанных сертификатов настройте доверие в HTTP Client.
+# 01-39 выполняются на Helios. Массовые запросы 40-49 отключены по умолчанию.
+# Для их запуска см. инструкцию перед запросом 39.
+# После прерывания выполните DELETE для созданного в этом запуске ID.
+
+@soap = https://127.0.0.1:24381/MovieService
+@mule = https://127.0.0.1:24281/movies
+@rest = https://127.0.0.1:24381/rest/movies
+@publicApi = https://se.ifmo.ru/~t409659/soa/api
+@oscar = {{publicApi}}/oscar-service/oscar
+
+### 01. WSDL · десять операций
+GET {{soap}}?wsdl
+
+> {%
+client.test("WSDL · десять операций", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(xpath(response.body, "//*[local-name()='portType']/*[local-name()='operation']").length === 10, "Число операций");
+    client.assert(xpath(response.body, "string(//*[local-name()='address']/@location)").endsWith("/MovieService"), "SOAP endpoint");
+});
+%}
+
+### 02. XSD · частичное обновление
+GET {{soap}}?xsd=1
+
+> {%
+client.test("XSD · частичное обновление", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(xpath(response.body, "//*[local-name()='complexType' and @name='moviePatch']/*/*[@nillable='true']").length === 2, "genre и screenwriter допускают nil");
+});
+%}
+
+### 03. SOAP getGenres · поиск DRAMA
+POST {{soap}}
+Content-Type: text/xml; charset=UTF-8
+SOAPAction: ""
+
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="urn:itmo:soa:movie:v1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <s:Body>
+    <m:getGenres><search>dram</search></m:getGenres>
+  </s:Body>
+</s:Envelope>
+
+> {%
+client.test("SOAP getGenres · поиск DRAMA", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(xpath(response.body, "/*[local-name()='Envelope']/*[local-name()='Body']/*[local-name()='getGenresResponse']").length === 1, "getGenresResponse");
+    client.assert(xpath(response.body, "string(//*[local-name()='item'])") === "DRAMA", "item = DRAMA");
+});
+%}
+
+### 04. SOAP getColors · поиск BLUE
+POST {{soap}}
+Content-Type: text/xml; charset=UTF-8
+SOAPAction: ""
+
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="urn:itmo:soa:movie:v1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <s:Body>
+    <m:getColors><search>blu</search></m:getColors>
+  </s:Body>
+</s:Envelope>
+
+> {%
+client.test("SOAP getColors · поиск BLUE", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(xpath(response.body, "/*[local-name()='Envelope']/*[local-name()='Body']/*[local-name()='getColorsResponse']").length === 1, "getColorsResponse");
+    client.assert(xpath(response.body, "string(//*[local-name()='item'])") === "BLUE", "item = BLUE");
+});
+%}
+
+### 05. SOAP getCountries · поиск FRANCE
+POST {{soap}}
+Content-Type: text/xml; charset=UTF-8
+SOAPAction: ""
+
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="urn:itmo:soa:movie:v1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <s:Body>
+    <m:getCountries><search>fran</search></m:getCountries>
+  </s:Body>
+</s:Envelope>
+
+> {%
+client.test("SOAP getCountries · поиск FRANCE", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(xpath(response.body, "/*[local-name()='Envelope']/*[local-name()='Body']/*[local-name()='getCountriesResponse']").length === 1, "getCountriesResponse");
+    client.assert(xpath(response.body, "string(//*[local-name()='item'])") === "FRANCE", "item = FRANCE");
+});
+%}
+
+### 06. SOAP getMpaaRatings · поиск NC_17
+POST {{soap}}
+Content-Type: text/xml; charset=UTF-8
+SOAPAction: ""
+
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="urn:itmo:soa:movie:v1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <s:Body>
+    <m:getMpaaRatings><search>nc</search></m:getMpaaRatings>
+  </s:Body>
+</s:Envelope>
+
+> {%
+client.test("SOAP getMpaaRatings · поиск NC_17", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(xpath(response.body, "/*[local-name()='Envelope']/*[local-name()='Body']/*[local-name()='getMpaaRatingsResponse']").length === 1, "getMpaaRatingsResponse");
+    client.assert(xpath(response.body, "string(//*[local-name()='item'])") === "NC_17", "item = NC_17");
+});
+%}
+
+### 07. SOAP createMovie · создание временного фильма
+< {% client.global.clear("soapId"); %}
+POST {{soap}}
+Content-Type: text/xml; charset=UTF-8
+SOAPAction: ""
+
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="urn:itmo:soa:movie:v1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <s:Body>
+    <m:createMovie>
+      <movie>
+        <coordinates><x>7</x><y>12</y></coordinates>
+        <genre>DRAMA</genre>
+        <mpaaRating>PG</mpaaRating>
+        <name>Lab4 SOAP {{$uuid}}</name>
+        <oscarsCount>1</oscarsCount>
+      </movie>
+    </m:createMovie>
+  </s:Body>
+</s:Envelope>
+
+> {%
+client.test("SOAP createMovie · создание временного фильма", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(xpath(response.body, "/*[local-name()='Envelope']/*[local-name()='Body']/*[local-name()='createMovieResponse']").length === 1, "createMovieResponse");
+    client.assert(xpath(response.body, "string(//*[local-name()='oscarsCount'])") === "1", "oscarsCount = 1");
+    const id = xpath(response.body, "string(//*[local-name()='movie']/*[local-name()='id'])");
+    client.assert(Number(id) > 0, "Нет ID");
+    client.global.set("soapId", id);
+});
+%}
+
+### 08. SOAP getMovieById · чтение
+POST {{soap}}
+Content-Type: text/xml; charset=UTF-8
+SOAPAction: ""
+
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="urn:itmo:soa:movie:v1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <s:Body>
+    <m:getMovieById><id>{{soapId}}</id></m:getMovieById>
+  </s:Body>
+</s:Envelope>
+
+> {%
+client.test("SOAP getMovieById · чтение", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(xpath(response.body, "/*[local-name()='Envelope']/*[local-name()='Body']/*[local-name()='getMovieByIdResponse']").length === 1, "getMovieByIdResponse");
+    client.assert(xpath(response.body, "string(//*[local-name()='genre'])") === "DRAMA", "genre = DRAMA");
+});
+%}
+
+### 09. SOAP getMovies · постраничная выборка
+POST {{soap}}
+Content-Type: text/xml; charset=UTF-8
+SOAPAction: ""
+
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="urn:itmo:soa:movie:v1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <s:Body>
+    <m:getMovies><filter>id;eq;{{soapId}}</filter><sort>id;asc</sort><page>0</page><size>1</size></m:getMovies>
+  </s:Body>
+</s:Envelope>
+
+> {%
+client.test("SOAP getMovies · постраничная выборка", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(xpath(response.body, "/*[local-name()='Envelope']/*[local-name()='Body']/*[local-name()='getMoviesResponse']").length === 1, "getMoviesResponse");
+    client.assert(xpath(response.body, "string(//*[local-name()='totalElements'])") === "1", "totalElements = 1");
+});
+%}
+
+### 10. SOAP updateMovie · очистка жанра
+POST {{soap}}
+Content-Type: text/xml; charset=UTF-8
+SOAPAction: ""
+
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="urn:itmo:soa:movie:v1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <s:Body>
+    <m:updateMovie><id>{{soapId}}</id><patch><genre xsi:nil="true"/><oscarsCount>2</oscarsCount></patch></m:updateMovie>
+  </s:Body>
+</s:Envelope>
+
+> {%
+client.test("SOAP updateMovie · очистка жанра", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(xpath(response.body, "/*[local-name()='Envelope']/*[local-name()='Body']/*[local-name()='updateMovieResponse']").length === 1, "updateMovieResponse");
+    client.assert(xpath(response.body, "string(//*[local-name()='oscarsCount'])") === "2", "oscarsCount = 2");
+    client.assert(xpath(response.body, "string(//*[local-name()='genre'])") === "", "genre = ");
+});
+%}
+
+### 11. Mule · жанры
+GET {{mule}}/genres
+Accept: application/json
+
+> {%
+client.test("Mule · жанры", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(response.body.items.includes("DRAMA"), "Нет DRAMA");
+});
+%}
+
+### 12. Mule · выборка по ID
+GET {{mule}}?filter=id%3Beq%3B{{soapId}}&sort=id%3Basc&page=0&size=1
+Accept: application/json
+
+> {%
+client.test("Mule · выборка по ID", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(Array.isArray(response.body.items) && response.body.page === 0 && response.body.size === 1, "Неверная страница");
+    client.assert(response.body.totalElements >= 1 && response.body.items.length === 1, "Ожидался один фильм");
+    client.assert(response.body.items[0].id === Number(client.global.get("soapId")), "Неверный ID");
+});
+%}
+
+### 13. Mule · изменение наград
+PATCH {{mule}}/{{soapId}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "oscarsCount": 3
+}
+
+> {%
+client.test("Mule · изменение наград", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(response.body.id === Number(client.global.get("soapId")), "ID фильма");
+    client.assert(response.body.oscarsCount === 3, "Число наград");
+});
+%}
+
+### 14. SOAP getMovieById · проверка результата Mule
+POST {{soap}}
+Content-Type: text/xml; charset=UTF-8
+SOAPAction: ""
+
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="urn:itmo:soa:movie:v1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <s:Body>
+    <m:getMovieById><id>{{soapId}}</id></m:getMovieById>
+  </s:Body>
+</s:Envelope>
+
+> {%
+client.test("SOAP getMovieById · проверка результата Mule", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(xpath(response.body, "/*[local-name()='Envelope']/*[local-name()='Body']/*[local-name()='getMovieByIdResponse']").length === 1, "getMovieByIdResponse");
+    client.assert(xpath(response.body, "string(//*[local-name()='oscarsCount'])") === "3", "oscarsCount = 3");
+});
+%}
+
+### 15. REST · тот же фильм после Mule
+GET {{rest}}/{{soapId}}
+Accept: application/json
+
+> {%
+client.test("REST · тот же фильм после Mule", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(response.body.id === Number(client.global.get("soapId")), "ID фильма");
+    client.assert(response.body.oscarsCount === 3, "Число наград");
+});
+%}
+
+### 16. SOAP deleteMovie · удаление тестовой записи
+POST {{soap}}
+Content-Type: text/xml; charset=UTF-8
+SOAPAction: ""
+
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="urn:itmo:soa:movie:v1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <s:Body>
+    <m:deleteMovie><id>{{soapId}}</id></m:deleteMovie>
+  </s:Body>
+</s:Envelope>
+
+> {%
+client.test("SOAP deleteMovie · удаление тестовой записи", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(xpath(response.body, "/*[local-name()='Envelope']/*[local-name()='Body']/*[local-name()='deleteMovieResponse']").length === 1, "deleteMovieResponse");
+});
+%}
+
+### 17. SOAP getMovieById · после удаления
+POST {{soap}}
+Content-Type: text/xml; charset=UTF-8
+SOAPAction: ""
+
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="urn:itmo:soa:movie:v1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <s:Body>
+    <m:getMovieById><id>{{soapId}}</id></m:getMovieById>
+  </s:Body>
+</s:Envelope>
+
+> {%
+client.test("SOAP getMovieById · после удаления", () => {
+    client.assert(response.status === 500, "Ожидался HTTP 500, получен " + response.status);
+    client.assert(xpath(response.body, "/*[local-name()='Envelope']/*[local-name()='Body']/*[local-name()='Fault']").length === 1, "Fault");
+    client.assert(xpath(response.body, "string(//*[local-name()='type'])") === "NOT_FOUND", "type = NOT_FOUND");
+});
+%}
+
+### 18. Mule · удалённый фильм
+PATCH {{mule}}/{{soapId}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "oscarsCount": 2
+}
+
+> {%
+client.test("Mule · удалённый фильм", () => {
+    client.assert(response.status === 404, "Ожидался HTTP 404, получен " + response.status);
+});
+%}
+
+### 19. Mule · ошибка параметров
+GET {{mule}}?size=-1
+Accept: application/json
+
+> {%
+client.test("Mule · ошибка параметров", () => {
+    client.assert(response.status === 400, "Ожидался HTTP 400, получен " + response.status);
+    client.assert(response.body.errors[0].field === "size", "Неверное поле");
+});
+%}
+
+### 20. SOAP getMovieById · недопустимый ID
+POST {{soap}}
+Content-Type: text/xml; charset=UTF-8
+SOAPAction: ""
+
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="urn:itmo:soa:movie:v1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <s:Body>
+    <m:getMovieById><id>0</id></m:getMovieById>
+  </s:Body>
+</s:Envelope>
+
+> {%
+client.test("SOAP getMovieById · недопустимый ID", () => {
+    client.assert(response.status === 500, "Ожидался HTTP 500, получен " + response.status);
+    client.assert(xpath(response.body, "/*[local-name()='Envelope']/*[local-name()='Body']/*[local-name()='Fault']").length === 1, "Fault");
+    client.assert(xpath(response.body, "string(//*[local-name()='type'])") === "INVALID_DATA", "type = INVALID_DATA");
+    client.assert(xpath(response.body, "string(//*[local-name()='field'])") === "id", "field = id");
+});
+%}
+
+### 21. SOAP deleteMoviesByGenre · недопустимый жанр
+POST {{soap}}
+Content-Type: text/xml; charset=UTF-8
+SOAPAction: ""
+
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="urn:itmo:soa:movie:v1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <s:Body>
+    <m:deleteMoviesByGenre><genre>INVALID</genre></m:deleteMoviesByGenre>
+  </s:Body>
+</s:Envelope>
+
+> {%
+client.test("SOAP deleteMoviesByGenre · недопустимый жанр", () => {
+    client.assert(response.status === 500, "Ожидался HTTP 500, получен " + response.status);
+    client.assert(xpath(response.body, "/*[local-name()='Envelope']/*[local-name()='Body']/*[local-name()='Fault']").length === 1, "Fault");
+    client.assert(xpath(response.body, "string(//*[local-name()='type'])") === "INVALID_DATA", "type = INVALID_DATA");
+});
+%}
+
+### 22. REST · genres
+GET {{rest}}/genres?search=dram
+Accept: application/json
+
+> {%
+client.test("REST · genres", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(response.body.items.join(",") === "DRAMA", "Неверный справочник");
+});
+%}
+
+### 23. REST · colors
+GET {{rest}}/colors?search=blu
+Accept: application/json
+
+> {%
+client.test("REST · colors", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(response.body.items.join(",") === "BLUE", "Неверный справочник");
+});
+%}
+
+### 24. REST · countries
+GET {{rest}}/countries?search=fran
+Accept: application/json
+
+> {%
+client.test("REST · countries", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(response.body.items.join(",") === "FRANCE", "Неверный справочник");
+});
+%}
+
+### 25. REST · mpaa-ratings
+GET {{rest}}/mpaa-ratings?search=nc
+Accept: application/json
+
+> {%
+client.test("REST · mpaa-ratings", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(response.body.items.join(",") === "NC_17", "Неверный справочник");
+});
+%}
+
+### 26. REST · создание фильма
+< {% client.global.clear("restId"); %}
+POST {{rest}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "name": "Lab4 REST {{$uuid}}",
+  "coordinates": {
+    "x": 1,
+    "y": 2
+  },
+  "genre": "ACTION",
+  "mpaaRating": "PG",
+  "oscarsCount": 1,
+  "screenwriter": {
+    "name": "Author",
+    "nationality": "FRANCE",
+    "hairColor": "BLUE",
+    "passportID": "AB123456"
+  }
+}
+
+> {%
+client.test("REST · создание фильма", () => {
+    client.assert(response.status === 201, "Ожидался HTTP 201, получен " + response.status);
+    client.assert(response.body.id > 0 && response.body.creationDate, "Нет ID или даты");
+    client.assert(response.body.screenwriter.name === "Author", "Сценарист");
+    client.global.set("restId", String(response.body.id));
+});
+%}
+
+### 27. REST · список
+GET {{rest}}?filter=id%3Beq%3B{{restId}}&sort=id%3Bdesc&page=0&size=1
+Accept: application/json
+
+> {%
+client.test("REST · список", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(Array.isArray(response.body.items) && response.body.page === 0 && response.body.size === 1, "Неверная страница");
+    client.assert(response.body.totalElements >= 1 && response.body.items.length === 1, "Ожидался один фильм");
+});
+%}
+
+### 28. REST · обновление с сохранением жанра
+PATCH {{rest}}/{{restId}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "oscarsCount": 4
+}
+
+> {%
+client.test("REST · обновление с сохранением жанра", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(response.body.oscarsCount === 4, "Число наград");
+    client.assert(response.body.genre === "ACTION", "Потерян жанр");
+});
+%}
+
+### 29. REST · очистка nullable-полей
+PATCH {{rest}}/{{restId}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "genre": null,
+  "screenwriter": null
+}
+
+> {%
+client.test("REST · очистка nullable-полей", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(response.body.genre == null && response.body.screenwriter == null, "Поля не очищены");
+});
+%}
+
+### 30. PHP · чтение через адрес фронтенда
+GET {{publicApi}}/movie-service/movies/{{restId}}
+Accept: application/json
+
+> {%
+client.test("PHP · чтение через адрес фронтенда", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(response.body.id === Number(client.global.get("restId")), "ID фильма");
+    client.assert(response.body.oscarsCount === 4, "Число наград");
+});
+%}
+
+### 31. REST · пустой PATCH
+PATCH {{rest}}/{{restId}}
+Accept: application/json
+Content-Type: application/json
+
+{}
+
+> {%
+client.test("REST · пустой PATCH", () => {
+    client.assert(response.status === 400, "Ожидался HTTP 400, получен " + response.status);
+});
+%}
+
+### 32. REST · очистка тестовых данных
+DELETE {{rest}}/{{restId}}
+Accept: application/json
+
+> {%
+client.test("REST · очистка тестовых данных", () => {
+    client.assert(response.status === 204, "Ожидался HTTP 204, получен " + response.status);
+});
+%}
+
+### 33. REST · чтение после удаления
+GET {{rest}}/{{restId}}
+Accept: application/json
+
+> {%
+client.test("REST · чтение после удаления", () => {
+    client.assert(response.status === 404, "Ожидался HTTP 404, получен " + response.status);
+});
+%}
+
+### 34. REST · некорректный жанр
+DELETE {{rest}}/by-genre/INVALID
+Accept: application/json
+
+> {%
+client.test("REST · некорректный жанр", () => {
+    client.assert(response.status === 400, "Ожидался HTTP 400, получен " + response.status);
+});
+%}
+
+### 35. REST · валидация фильма
+POST {{rest}}
+Accept: application/json
+Content-Type: application/json
+
+{
+  "oscarsCount": 0
+}
+
+> {%
+client.test("REST · валидация фильма", () => {
+    client.assert(response.status === 400, "Ожидался HTTP 400, получен " + response.status);
+    client.assert(response.body.errors.length > 0, "Нет ошибок");
+});
+%}
+
+### 36. Oscar через Mule · неизвестные жанры
+POST {{oscar}}/genres/redistribute-rewards/THRILLER/INVALID
+Accept: application/json
+
+> {%
+client.test("Oscar через Mule · неизвестные жанры", () => {
+    client.assert(response.status === 400, "Ожидался HTTP 400, получен " + response.status);
+    client.assert(response.body.errors.length === 2, "Ожидались две ошибки");
+});
+%}
+
+### 37. Oscar · одинаковые жанры
+POST {{oscar}}/genres/redistribute-rewards/DRAMA/DRAMA
+Accept: application/json
+
+> {%
+client.test("Oscar · одинаковые жанры", () => {
+    client.assert(response.status === 400, "Ожидался HTTP 400, получен " + response.status);
+    client.assert(response.body.errors[0].field === "to-genre", "Поле to-genre");
+});
+%}
+
+### 38. Oscar · доступность reward-r без начисления наград
+OPTIONS https://127.0.0.1:24381/awards/oscar/movies/reward-r
+Accept: application/json
+
+> {%
+client.test("Oscar · доступность reward-r без начисления наград", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(response.headers.valueOf("Allow").includes("POST"), "POST недоступен");
+});
+%}
+
+# Для массовых тестов задайте isolatedBase в окружении IntelliJ
+# (HTTPS-корень отдельной Payara с пустой БД без завершающего слеша).
+# Выделите строки от «// ### 40» до конца файла и нажмите Cmd+/.
+# Запустите 39-49 по порядку. Никогда не используйте для них общую БД.
+
+### 39. Проверка REST Adapter и готовности стенда
+< {%
+client.global.clear("lab4Ready");
+const base = request.environment.get("isolatedBase");
+request.variables.set("probeUrl", base ? base + "/rest/movies" : "https://127.0.0.1:24381/rest/movies");
+%}
+GET {{probeUrl}}?size=1
+Accept: application/json
+
+> {%
+client.test("REST Adapter возвращает страницу фильмов", () => {
+    client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+    client.assert(response.body.size === 1 && Array.isArray(response.body.items), "Неверная страница");
+    const base = request.environment.get("isolatedBase");
+    if (base) {
+        client.assert(response.body.totalElements === 0, "Нужна пустая тестовая БД");
+        client.global.set("lab4Ready", base);
+    }
+});
+%}
+
+// ### 40. Создать DRAMA
+// < {%
+// const base = request.environment.get("isolatedBase");
+// if (!base || client.global.get("lab4Ready") !== base) {
+//     throw new Error("Сначала выполните проверку пустой БД в запросе 39");
+// }
+// %}
+// POST {{isolatedBase}}/rest/movies
+// Accept: application/json
+// Content-Type: application/json
+
+// {
+//   "name": "Lab4 DRAMA",
+//   "coordinates": {
+//     "x": 1,
+//     "y": 2
+//   },
+//   "genre": "DRAMA",
+//   "oscarsCount": 3,
+//   "mpaaRating": "R"
+// }
+
+// > {%
+// client.test("Создать DRAMA", () => {
+//     client.assert(response.status === 201, "Ожидался HTTP 201, получен " + response.status);
+//     client.assert(response.body.id > 0, "Нет ID");
+//     client.global.set("lab4DRAMA", String(response.body.id));
+// });
+// %}
+
+// ### 41. Создать MUSICAL
+// < {%
+// const base = request.environment.get("isolatedBase");
+// if (!base || client.global.get("lab4Ready") !== base) {
+//     throw new Error("Сначала выполните проверку пустой БД в запросе 39");
+// }
+// %}
+// POST {{isolatedBase}}/rest/movies
+// Accept: application/json
+// Content-Type: application/json
+
+// {
+//   "name": "Lab4 MUSICAL",
+//   "coordinates": {
+//     "x": 1,
+//     "y": 2
+//   },
+//   "genre": "MUSICAL",
+//   "oscarsCount": 1,
+//   "mpaaRating": "PG"
+// }
+
+// > {%
+// client.test("Создать MUSICAL", () => {
+//     client.assert(response.status === 201, "Ожидался HTTP 201, получен " + response.status);
+//     client.assert(response.body.id > 0, "Нет ID");
+//     client.global.set("lab4MUSICAL", String(response.body.id));
+// });
+// %}
+
+// ### 42. Oscar · начислить одну награду
+// < {%
+// const base = request.environment.get("isolatedBase");
+// if (!base || client.global.get("lab4Ready") !== base) {
+//     throw new Error("Сначала выполните проверку пустой БД в запросе 39");
+// }
+// %}
+// POST {{isolatedBase}}/awards/oscar/movies/reward-r
+// Accept: application/json
+
+// > {%
+// client.test("Oscar · начислить одну награду", () => {
+//     client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+//     client.assert(response.body.affectedMovies === 1, "Ожидался один фильм R");
+// });
+// %}
+
+// ### 43. Проверить начисление
+// < {%
+// const base = request.environment.get("isolatedBase");
+// if (!base || client.global.get("lab4Ready") !== base) {
+//     throw new Error("Сначала выполните проверку пустой БД в запросе 39");
+// }
+// %}
+// GET {{isolatedBase}}/rest/movies/{{lab4DRAMA}}
+// Accept: application/json
+
+// > {%
+// client.test("Проверить начисление", () => {
+//     client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+//     client.assert(response.body.oscarsCount === 4, "Число наград");
+// });
+// %}
+
+// ### 44. Oscar · перенести три награды
+// < {%
+// const base = request.environment.get("isolatedBase");
+// if (!base || client.global.get("lab4Ready") !== base) {
+//     throw new Error("Сначала выполните проверку пустой БД в запросе 39");
+// }
+// %}
+// POST {{isolatedBase}}/awards/oscar/genres/redistribute-rewards/DRAMA/MUSICAL
+// Accept: application/json
+
+// > {%
+// client.test("Oscar · перенести три награды", () => {
+//     client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+//     client.assert(response.body.sourceMovies === 1 && response.body.targetMovies === 1 && response.body.transferredOscars === 3, "Ожидался перенос трёх наград");
+// });
+// %}
+
+// ### 45. Проверить DRAMA
+// < {%
+// const base = request.environment.get("isolatedBase");
+// if (!base || client.global.get("lab4Ready") !== base) {
+//     throw new Error("Сначала выполните проверку пустой БД в запросе 39");
+// }
+// %}
+// GET {{isolatedBase}}/rest/movies/{{lab4DRAMA}}
+// Accept: application/json
+
+// > {%
+// client.test("Проверить DRAMA", () => {
+//     client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+//     client.assert(response.body.oscarsCount === 1, "Число наград");
+// });
+// %}
+
+// ### 46. Проверить MUSICAL
+// < {%
+// const base = request.environment.get("isolatedBase");
+// if (!base || client.global.get("lab4Ready") !== base) {
+//     throw new Error("Сначала выполните проверку пустой БД в запросе 39");
+// }
+// %}
+// GET {{isolatedBase}}/rest/movies/{{lab4MUSICAL}}
+// Accept: application/json
+
+// > {%
+// client.test("Проверить MUSICAL", () => {
+//     client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+//     client.assert(response.body.oscarsCount === 4, "Число наград");
+// });
+// %}
+
+// ### 47. Удалить DRAMA через REST
+// < {%
+// const base = request.environment.get("isolatedBase");
+// if (!base || client.global.get("lab4Ready") !== base) {
+//     throw new Error("Сначала выполните проверку пустой БД в запросе 39");
+// }
+// %}
+// DELETE {{isolatedBase}}/rest/movies/by-genre/DRAMA
+// Accept: application/json
+
+// > {%
+// client.test("Удалить DRAMA через REST", () => {
+//     client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+//     client.assert(response.body.deletedCount === 1, "Ожидалось удаление одного фильма");
+// });
+// %}
+
+// ### 48. SOAP deleteMoviesByGenre · удалить MUSICAL
+// < {%
+// const base = request.environment.get("isolatedBase");
+// if (!base || client.global.get("lab4Ready") !== base) {
+//     throw new Error("Сначала выполните проверку пустой БД в запросе 39");
+// }
+// %}
+// POST {{isolatedBase}}/MovieService
+// Content-Type: text/xml; charset=UTF-8
+// SOAPAction: ""
+
+// <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:m="urn:itmo:soa:movie:v1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+//   <s:Body>
+//     <m:deleteMoviesByGenre><genre>MUSICAL</genre></m:deleteMoviesByGenre>
+//   </s:Body>
+// </s:Envelope>
+
+// > {%
+// client.test("SOAP deleteMoviesByGenre · удалить MUSICAL", () => {
+//     client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+//     client.assert(xpath(response.body, "/*[local-name()='Envelope']/*[local-name()='Body']/*[local-name()='deleteMoviesByGenreResponse']").length === 1, "deleteMoviesByGenreResponse");
+//     client.assert(xpath(response.body, "string(//*[local-name()='deletedCount'])") === "1", "deletedCount = 1");
+// });
+// %}
+
+// ### 49. Проверить очистку
+// < {%
+// const base = request.environment.get("isolatedBase");
+// if (!base || client.global.get("lab4Ready") !== base) {
+//     throw new Error("Сначала выполните проверку пустой БД в запросе 39");
+// }
+// %}
+// GET {{isolatedBase}}/rest/movies?size=1
+// Accept: application/json
+
+// > {%
+// client.test("Проверить очистку", () => {
+//     client.assert(response.status === 200, "Ожидался HTTP 200, получен " + response.status);
+//     client.assert(response.body.totalElements === 0, "В БД остались записи");
+//     client.global.clear("lab4Ready");
+// });
+// %}
